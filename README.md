@@ -58,13 +58,13 @@ macOS の開発環境を作るためのリポジトリです。`./install.sh` �
 | `files` | 設定ファイルをコピーする(下の「設定ファイル」) |
 | `mise` | 選んだ言語のバージョンを入れる |
 | `shell` | fish をログインシェルにする |
-| `editor` | vim-plug を入れて、Neovim のプラグインを入れる |
+| `editor` | lazy.nvim で Neovim のプラグインを入れる。vim-plug の頃の `plug.vim` と `~/.config/nvim/plugged` が残っていれば消す |
 
 ## 入れるもの
 
 | グループ | 中身 | 扱い |
 |---|---|---|
-| Core | fish・git・gh・delta・gitleaks・ripgrep・fd・jq・ast-grep・yq(Go 版)・Neovim・ctags・shellcheck・mise・gum | 必ず入れる |
+| Core | fish・git・gh・delta・gitleaks・ripgrep・fd・jq・ast-grep・yq(Go 版)・fzf・Neovim・ctags・shellcheck・mise・gum | 必ず入れる |
 | Work | AWS CLI・1Password CLI・Spectral・OrbStack・Docker Desktop・Sequel Ace・Slack・Zoom | 選ぶ。職場によって要らないもの |
 | Lang | Ruby・Node.js(+ pnpm・yarn)・Python(+ uv)・Java・Deno | 選ぶ。mise で入れる |
 | App | Ghostty・VS Code・Chrome・Brave・1Password・DeepL・ChatGPT | 選ぶ |
@@ -103,7 +103,8 @@ Core(必ず入るもの):
 | ast-grep | コードを構文で検索・置換する | `ast-grep -p 'console.log($A)' -l ts` |
 | jq | JSON を取り出す・加工する | `jq '.dependencies' package.json` |
 | yq | YAML を取り出す・加工する(Go 版) | `yq '.services \| keys' compose.yml` |
-| Neovim | エディタ | `nvim file.rb`(エイリアス `v`・`vi`・`vim`) |
+| fzf | 一覧からあいまい検索で選ぶ(Neovim の fzf-lua が使う) | `fd -e rb \| fzf` |
+| Neovim | エディタ。プラグインは lazy.nvim で入れる | `nvim file.rb`(エイリアス `v`・`vi`・`vim`) |
 | ctags | タグファイルを作る(Neovim のタグジャンプ用) | `ctags -R .` |
 | shellcheck | シェルスクリプトの間違いを見つける | `shellcheck install.sh` |
 | mise | 言語ランタイムのバージョンを管理する | `mise use node@20`(今のディレクトリで Node 20 を使う) |
@@ -123,7 +124,7 @@ Core(必ず入るもの):
 |---|---|
 | `fish/config.fish` | `~/.config/fish/config.fish` |
 | `fish/conf.d/ghostty-theme.fish` | `~/.config/fish/conf.d/ghostty-theme.fish`(リポジトリの `.ghostty-theme` に合わせて Ghostty のタイトルと色を変える) |
-| `nvim/init.vim` | `~/.config/nvim/init.vim` |
+| `nvim/init.lua` | `~/.config/nvim/init.lua`(vim-plug の頃の `init.vim` は、手を加えていなければ消す) |
 | `colors/one.vim` | `~/.config/nvim/colors/one.vim` |
 | `ghostty/config` | `~/.config/ghostty/config` |
 | `mise/global.toml` | `~/.config/mise/config.toml`(リポジトリの中で mise がプロジェクトの設定として読まないよう、別の名前にしている) |

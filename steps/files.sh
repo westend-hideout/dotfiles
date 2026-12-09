@@ -25,7 +25,7 @@ ORIGIN=${ORIGIN:-dotfiles}
 short_hash() { shasum -a 256 | cut -c 1-12; }
 
 comment_prefix() {
-    case $1 in *.vim) printf '"' ;; *) printf '#' ;; esac
+    case $1 in *.vim) printf '"' ;; *.lua) printf -- '--' ;; *) printf '#' ;; esac
 }
 
 # Print the hash in the marker line of $1 if it was copied from repository path $2.
@@ -142,10 +142,28 @@ copy_file() {
     done_ "copied $rel -> $target"
 }
 
+# Remove $2, copied from repository path $1 that is no longer used ($3 says why).
+# Only a copy not edited since is removed; anything else is left alone.
+remove_copy() {
+    [ -f "$2" ] || return 0
+    recorded=$(recorded_hash "$2" "$1")
+    [ -n "$recorded" ] || return 0
+    if [ "$(tail -n +2 "$2" | short_hash)" != "$recorded" ]; then
+        note "$2 $3 but was edited here; kept"
+    elif is_check; then
+        differs "$2 $3 (will be removed)"
+    else
+        rm "$2"
+        done_ "removed $2"
+    fi
+}
+
 copy_file fish/config.fish "$HOME/.config/fish/config.fish"
 copy_file fish/conf.d/ghostty-theme.fish "$HOME/.config/fish/conf.d/ghostty-theme.fish"
-copy_file nvim/init.vim "$HOME/.config/nvim/init.vim"
+copy_file nvim/init.lua "$HOME/.config/nvim/init.lua"
 copy_file colors/one.vim "$HOME/.config/nvim/colors/one.vim"
+# init.vim was replaced by init.lua. With both, Neovim shows E5422 on every start.
+remove_copy nvim/init.vim "$HOME/.config/nvim/init.vim" "was replaced by init.lua"
 copy_file ghostty/config "$HOME/.config/ghostty/config"
 copy_file mise/global.toml "$HOME/.config/mise/config.toml"
 copy_file uv/uv.toml "$HOME/.config/uv/uv.toml"
@@ -162,16 +180,7 @@ if [ -d "$MISE_CONF_D" ]; then
         [ -f "$target" ] || continue
         id=$(basename "$target" .toml)
         is_selected "$id" && continue
-        recorded=$(recorded_hash "$target" "options/$id.mise.toml")
-        [ -n "$recorded" ] || continue
-        if [ "$(tail -n +2 "$target" | short_hash)" != "$recorded" ]; then
-            note "$target is no longer chosen but was edited here; kept"
-        elif is_check; then
-            differs "$target is no longer chosen (will be removed)"
-        else
-            rm "$target"
-            done_ "removed $target"
-        fi
+        remove_copy "options/$id.mise.toml" "$target" "is no longer chosen"
     done
 fi
 

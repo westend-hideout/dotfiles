@@ -17,7 +17,8 @@ brew "ripgrep"
 # mikefarah/yq (Go). Conflicts with python-yq, which installs the same command.
 brew "yq"
 
-# Editor. rg (above) is used by Unite grep and ctags for tag jumps.
+# Editor. fzf and rg (above) are used by fzf-lua in Neovim, and ctags for tag jumps.
+brew "fzf"
 brew "neovim"
 brew "universal-ctags"
 
