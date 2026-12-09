@@ -1,5 +1,6 @@
 -- Neovim の設定。プラグインは lazy.nvim で入れる(初めて起動したときに lazy.nvim 自体を取ってくる)。
--- vim-plug の頃の init.vim から順に移している。nerdtree・syntastic・airline の代わりはまだ入れていない。
+-- vim-plug の頃の init.vim から移した。unite → fzf-lua、nerdtree → netrw、syntastic → LSP、
+-- vim-airline → 標準のステータスライン。キーの割り当ては docs/neovim.md にまとめている。
 
 -- == カラースキーム ============================================
 vim.cmd.colorscheme("one")

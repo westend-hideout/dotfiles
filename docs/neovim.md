@@ -140,4 +140,4 @@ Ruby・TypeScript などのファイルを開くと、LSP のサーバーが見�
 | [nvim-lspconfig](https://github.com/neovim/nvim-lspconfig) | LSP のサーバーごとの設定 | syntastic |
 | (標準)netrw | ファイルツリー | nerdtree |
 
-ステータスライン(vim-airline の代わり)は、まだ入れていません。
+ステータスライン(vim-airline の代わり)は、Neovim の標準のものを使っています。ファイル名・変更済みの印・LSP の進み具合・エラーと警告の数・行と列が出ます。ブランチ名は出ません。
