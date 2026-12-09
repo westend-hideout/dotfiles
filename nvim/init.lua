@@ -22,6 +22,12 @@ vim.keymap.set("n", "<C-k>", "<C-w>k")
 vim.keymap.set("n", "<C-l>", "<C-w>l")
 vim.keymap.set("n", "<Leader><Tab>", "<C-w>w")
 
+-- == ファイルツリー(Neovim 標準の netrw) ========================
+-- nerdtree の代わり。<C-t> で左に開き、もう一度押すと閉じる。
+-- 隠しファイルは netrw の既定で表示される
+vim.g.netrw_winsize = 25 -- 幅(%)。既定の 50 だと広すぎる
+vim.keymap.set("n", "<C-t>", "<Cmd>Lexplore<CR>", { silent = true })
+
 -- == タブ、空白の可視化 ========================================
 vim.opt.list = true
 vim.opt.listchars = { tab = ">.", trail = "_", extends = ">", precedes = "<", nbsp = "%" }
@@ -76,7 +82,95 @@ require("lazy").setup({
       },
       opts = {},
     },
+    -- LSP のサーバーごとの設定(lsp/*.lua)。有効にするのは下の vim.lsp.enable
+    { "neovim/nvim-lspconfig" },
   },
   install = { colorscheme = { "one" } },
   checker = { enabled = false },
 })
+
+-- == LSP(syntastic の代わり) ===================================
+-- エラーと警告を行の右にも出す(Neovim 0.11 から既定では出ない)
+vim.diagnostic.config({ virtual_text = true })
+
+-- サーバーはこの設定では入れない。各 Mac やプロジェクトに入っているものを使い、
+-- 見つからないサーバーはつながずに飛ばす(そのまま enable すると、開くたびにエラーが出る)。
+
+-- 開いているファイルから上にたどって、プロジェクトの node_modules/.bin/<bin> を探す
+local function project_bin(bufnr, bin)
+  for dir in vim.fs.parents(vim.api.nvim_buf_get_name(bufnr)) do
+    local path = vim.fs.joinpath(dir, "node_modules/.bin", bin)
+    if vim.fn.executable(path) == 1 then return path end
+  end
+end
+
+local function project_bin_or_path(bufnr, bin)
+  return project_bin(bufnr, bin) ~= nil or vim.fn.executable(bin) == 1
+end
+
+-- プロジェクトの TypeScript のメジャーバージョン。入っていなければ nil
+local function typescript_major(bufnr)
+  local tsc = project_bin(bufnr, "tsc")
+  if not tsc then return nil end
+  local node_modules = vim.fs.dirname(vim.fs.dirname(tsc))
+  local ok, pkg = pcall(function()
+    return vim.json.decode(table.concat(vim.fn.readfile(vim.fs.joinpath(node_modules, "typescript/package.json")), "\n"))
+  end)
+  local version = ok and pkg.version and vim.version.parse(pkg.version)
+  return version and version.major or nil
+end
+
+-- found(bufnr) が真のときだけ、lspconfig の決め方でルートを決めてつなぐ。
+-- vim.lsp.config で上書きすると lspconfig の lsp/<name>.lua が読み直され、cmd などが別の関数になる。
+-- tsc は root_dir で見つけたパスを cmd で使うので、元の設定をまるごと渡して同じ関数のままにする
+local function enable_if(name, found)
+  local base = vim.lsp.config[name]
+  local root_dir, root_markers = base.root_dir, base.root_markers
+  vim.lsp.config(name, vim.tbl_extend("force", base, {
+    root_dir = function(bufnr, on_dir)
+      if not found(bufnr) then return end
+      if type(root_dir) == "function" then return root_dir(bufnr, on_dir) end
+      on_dir(root_markers and vim.fs.root(bufnr, root_markers) or vim.fn.getcwd())
+    end,
+  }))
+  vim.lsp.enable(name)
+end
+
+-- Ruby / Rails。プロジェクトの Ruby で動かすよう mise x で起動する。
+-- ruby-lsp は使う Ruby のバージョンごとに `gem install ruby-lsp` で入れておく。
+-- rubocop は、プロジェクトの Gemfile にあれば ruby-lsp が使う
+vim.lsp.config("ruby_lsp", {
+  cmd = function(dispatchers, config)
+    return vim.lsp.rpc.start(
+      { "mise", "x", "--", "ruby-lsp" },
+      dispatchers,
+      config and config.root_dir and { cwd = config.cmd_cwd or config.root_dir }
+    )
+  end,
+})
+local ruby_lsp_found = {} -- プロジェクトのルートごとに、mise で調べた結果を覚えておく
+enable_if("ruby_lsp", function(bufnr)
+  local root = vim.fs.root(bufnr, { "Gemfile", ".git" }) or vim.fn.getcwd()
+  if ruby_lsp_found[root] == nil then
+    ruby_lsp_found[root] = vim.fn.executable("mise") == 1
+      and vim.system({ "mise", "which", "ruby-lsp" }, { cwd = root }):wait().code == 0
+  end
+  return ruby_lsp_found[root]
+end)
+
+-- TypeScript / JavaScript。型のチェックはプロジェクトの TypeScript のバージョンで分ける。
+-- 7 以上は TypeScript 自身の LSP(tsc --lsp)、7 より前は typescript-language-server
+enable_if("tsc", function(bufnr) return (typescript_major(bufnr) or 0) >= 7 end)
+enable_if("ts_ls", function(bufnr)
+  return (typescript_major(bufnr) or 0) < 7 and project_bin_or_path(bufnr, "typescript-language-server")
+end)
+-- lint は、プロジェクトに入っているものを使う
+enable_if("eslint", function(bufnr)
+  return project_bin(bufnr, "eslint") ~= nil and project_bin_or_path(bufnr, "vscode-eslint-language-server")
+end)
+enable_if("oxlint", function(bufnr) return project_bin_or_path(bufnr, "oxlint") end)
+
+-- Go / Rust / PHP。PATH にあれば使う
+enable_if("gopls", function() return vim.fn.executable("gopls") == 1 end)
+enable_if("rust_analyzer", function() return vim.fn.executable("rust-analyzer") == 1 end)
+enable_if("intelephense", function() return vim.fn.executable("intelephense") == 1 end)

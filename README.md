@@ -151,6 +151,18 @@ fish の色とプロンプトは、fish に入っているテーマ「ayu Mirage
 
 上書きする前のファイルは `~/.dotfiles-backup/<日時>/` に退避します。
 
+### Neovim の LSP
+
+`nvim/init.lua` は LSP のサーバーとのつなぎ方だけを持ち、サーバーは入れません。見つかったサーバーだけにつなぎ、見つからなければ何もしません。
+
+| 言語 | 使うもの | どこにあればよいか |
+|---|---|---|
+| Ruby / Rails | ruby-lsp(rubocop はプロジェクトの Gemfile にあれば使う) | プロジェクトの Ruby に `gem install ruby-lsp`(`mise x -- ruby-lsp` で起動する) |
+| TypeScript 7 以上 | `tsc --lsp` | プロジェクトの `node_modules` |
+| TypeScript 7 より前 | typescript-language-server | プロジェクトの `node_modules` か PATH |
+| eslint / oxlint | 各 LSP | eslint はプロジェクトに eslint と、`vscode-eslint-language-server`(プロジェクトか PATH)。oxlint はプロジェクトか PATH |
+| Go / Rust / PHP | gopls / rust-analyzer / intelephense | PATH |
+
 ### 設定を変えたいとき
 
 共通の設定は、**リポジトリ側を編集してから `./install.sh files` を実行**します。コピー先を直接編集しても、リポジトリには戻りません。
