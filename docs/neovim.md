@@ -7,12 +7,22 @@
 | 書き方 | 押し方 |
 |---|---|
 | <kbd>⌃ Ctrl</kbd> + <kbd>J</kbd> | 同時に押す(Ctrl を押したまま J) |
-| <kbd>,</kbd> → <kbd>f</kbd> | 順に押す(カンマを押して離してから f) |
+| <kbd>␣ Space</kbd> → <kbd>f</kbd> → <kbd>f</kbd> | 順に押す(スペースを押して離してから f、f) |
 | <kbd>⇧ Shift</kbd> + <kbd>K</kbd> | 大文字の K。英字は、Shift と書いていなければ小文字 |
-| <kbd>⌃ Ctrl</kbd> + <kbd>U</kbd> → <kbd>⌃ Ctrl</kbd> + <kbd>F</kbd> | Ctrl を押したまま U、続けて F |
-| <kbd>\\</kbd> | Leader キー(既定のバックスラッシュ) |
 
 ノーマルモード(挿入モードでないとき)で押します。
+
+## 💡 キーを忘れたら
+
+自分で割り当てたキーは、<kbd>␣ Space</kbd>(Leader キー)から始まります。2 文字目が分類、3 文字目が機能です。
+
+| 2 文字目 | 分類 |
+|---|---|
+| <kbd>f</kbd>(**f**ind) | ファイルを開く |
+| <kbd>s</kbd>(**s**earch) | 中身を探す |
+| <kbd>c</kbd>(**c**ode) | コードを読む(LSP) |
+
+<kbd>␣ Space</kbd> を押して少し待つと、画面の下に続けて押せるキーと説明が出ます(mini.clue)。<kbd>␣ Space</kbd> → <kbd>c</kbd> まで押して待てば、コードを読むキーだけが出ます。<kbd>g</kbd>、<kbd>z</kbd>、<kbd>[</kbd>、<kbd>]</kbd>、<kbd>⌃ Ctrl</kbd> + <kbd>W</kbd> でも、Vim の標準のキーの候補が出ます。
 
 ## 🔍 探して開く(fzf-lua)
 
@@ -30,7 +40,7 @@
 
 ### 📄 最近のファイル
 
-<kbd>,</kbd> → <kbd>f</kbd> または <kbd>⌃ Ctrl</kbd> + <kbd>U</kbd> → <kbd>⌃ Ctrl</kbd> + <kbd>R</kbd>
+<kbd>␣ Space</kbd> → <kbd>f</kbd> → <kbd>r</kbd>(**f**ind **r**ecent)
 
 - 最近開いたファイルが、新しい順に並ぶ(500 件まで)。今開いているセッションで開いたものも入る
 - ディレクトリに関係なく、どのプロジェクトのファイルも出る
@@ -38,7 +48,7 @@
 
 ### 🗂 ファイル一覧
 
-<kbd>⌃ Ctrl</kbd> + <kbd>U</kbd> → <kbd>⌃ Ctrl</kbd> + <kbd>F</kbd>
+<kbd>␣ Space</kbd> → <kbd>f</kbd> → <kbd>f</kbd>(**f**ind **f**iles)
 
 - 今のディレクトリより下の、すべてのファイルが並ぶ(fd で探す)
 - 隠しファイル(`.github` など)も出る。`.git` の中と `.gitignore` にあるものは出ない
@@ -46,7 +56,7 @@
 
 ### 🔎 grep(ファイルの中身を探す)
 
-<kbd>,</kbd> → <kbd>g</kbd>
+<kbd>␣ Space</kbd> → <kbd>s</kbd> → <kbd>g</kbd>(**s**earch **g**rep)
 
 1. 画面の下に `Grep>` と出るので、探す文字を打って <kbd>Enter</kbd>
 2. 今のディレクトリより下を rg で探し、当たった行が `ファイル:行:列: 中身` で並ぶ
@@ -60,18 +70,48 @@
 
 ### 🎯 カーソルの単語で grep
 
-<kbd>,</kbd> → <kbd>c</kbd> → <kbd>g</kbd>
+<kbd>␣ Space</kbd> → <kbd>s</kbd> → <kbd>w</kbd>(**s**earch **w**ord)
 
-- <kbd>,</kbd> → <kbd>g</kbd> と同じだが、`Grep>` にカーソルの下の単語が入った状態で始まる
+- <kbd>␣ Space</kbd> → <kbd>s</kbd> → <kbd>g</kbd> と同じだが、`Grep>` にカーソルの下の単語が入った状態で始まる
 - そのまま <kbd>Enter</kbd> で探す。直してから探すこともできる
 - 使いどころ:メソッド名にカーソルを置いて、使っているところを探すとき
 
 ### ↩️ grep の結果を開き直す
 
-<kbd>,</kbd> → <kbd>r</kbd>
+<kbd>␣ Space</kbd> → <kbd>s</kbd> → <kbd>r</kbd>(**s**earch **r**esume)
 
 - 最後の grep を、同じ検索語・同じ絞り込みのまま開き直す
 - 使いどころ:grep の結果から 1 つ開いて見たあと、次の候補を見に戻るとき
+
+### 🦘 定義へ飛ぶ・戻る
+
+| キー | すること |
+|---|---|
+よく使うので、分類なしの 2 打にしています。
+
+| キー | すること |
+|---|---|
+| <kbd>␣ Space</kbd> → <kbd>j</kbd>(**j**ump) | カーソルの下のクラスやメソッドの定義へ飛ぶ。ファイルをまたいで飛ぶ(VS Code の Cmd+クリック) |
+| <kbd>␣ Space</kbd> → <kbd>b</kbd>(**b**ack) | 飛ぶ前の場所に戻る |
+
+- 例:`class CareersController < ApplicationController` の `ApplicationController` の上で <kbd>␣ Space</kbd> → <kbd>j</kbd> → `application_controller.rb` が開く。<kbd>␣ Space</kbd> → <kbd>b</kbd> で元の行に戻る
+- 飛んだ先でさらに <kbd>␣ Space</kbd> → <kbd>j</kbd> で奥へ進み、<kbd>␣ Space</kbd> → <kbd>b</kbd> で 1 つずつ戻れる
+- 下の一覧から飛んだときも、<kbd>␣ Space</kbd> → <kbd>b</kbd> で戻れる
+- LSP がつながっていないファイルでは、ctags の目次(`tags` ファイル)で探す。目次もなければ「タグファイルがない」と出る
+
+### 📖 コードを読む(LSP の一覧)
+
+LSP がつながっているファイルで使います。どれも一覧がプレビュー付きで出て、<kbd>Enter</kbd> でその場所に飛びます。戻るときは <kbd>␣ Space</kbd> → <kbd>b</kbd>。
+
+| キー | 出る一覧 | 使いどころ |
+|---|---|---|
+| <kbd>␣ Space</kbd> → <kbd>c</kbd> → <kbd>o</kbd>(**o**utline) | このファイルの目次(クラス・メソッド・定数) | 初めて開いたファイルの全体をつかむ。打って絞れば、メソッドへすぐ飛べる |
+| <kbd>␣ Space</kbd> → <kbd>c</kbd> → <kbd>s</kbd>(**s**ymbol) | プロジェクト全体のクラス・メソッド | 名前は知っているが、どのファイルにあるか分からないとき。打つたびに探し直す |
+| <kbd>␣ Space</kbd> → <kbd>c</kbd> → <kbd>u</kbd>(**u**sages) | カーソルの下のものを使っているところ | このメソッドを変えたら、どこに影響するか |
+| <kbd>␣ Space</kbd> → <kbd>c</kbd> → <kbd>i</kbd>(**i**ncoming) | カーソルの下のメソッドを呼んでいるところ(呼び出し元) | 処理の流れを上にたどる |
+| <kbd>␣ Space</kbd> → <kbd>c</kbd> → <kbd>⇧ Shift</kbd> + <kbd>I</kbd> | カーソルの下のメソッドが呼んでいるところ(呼び出し先) | 処理の流れを下にたどる |
+
+Ruby(ruby-lsp)は呼び出し元・呼び出し先(<kbd>␣ Space</kbd> → <kbd>c</kbd> → <kbd>i</kbd> / <kbd>⇧ Shift</kbd> + <kbd>I</kbd>)に対応していません。代わりに <kbd>␣ Space</kbd> → <kbd>c</kbd> → <kbd>u</kbd> を使います。TypeScript(tsc)は全部使えます。
 
 ### ⌨️ 一覧の中のキー
 
@@ -113,7 +153,7 @@
 | <kbd>⌃ Ctrl</kbd> + <kbd>J</kbd> | 下のウィンドウへ |
 | <kbd>⌃ Ctrl</kbd> + <kbd>K</kbd> | 上のウィンドウへ |
 | <kbd>⌃ Ctrl</kbd> + <kbd>L</kbd> | 右のウィンドウへ |
-| <kbd>\\</kbd> → <kbd>Tab</kbd> | 次のウィンドウへ(順に回る) |
+| <kbd>␣ Space</kbd> → <kbd>Tab</kbd> | 次のウィンドウへ(順に回る) |
 
 ## 🩺 LSP(エラーの表示とコードの移動)
 
@@ -124,7 +164,7 @@ Ruby・TypeScript などのファイルを開くと、LSP のサーバーが見�
 | キー | すること |
 |---|---|
 | <kbd>⇧ Shift</kbd> + <kbd>K</kbd> | カーソルの下のものの説明(型やドキュメント)を出す |
-| <kbd>⌃ Ctrl</kbd> + <kbd>]</kbd> | 定義に飛ぶ(<kbd>⌃ Ctrl</kbd> + <kbd>T</kbd> は netrw に割り当てたので、戻るのは <kbd>⌃ Ctrl</kbd> + <kbd>O</kbd>) |
+| <kbd>⌃ Ctrl</kbd> + <kbd>]</kbd> | 定義に飛ぶ(<kbd>␣ Space</kbd> → <kbd>j</kbd> と同じ)。戻るのは <kbd>⌃ Ctrl</kbd> + <kbd>O</kbd>(<kbd>␣ Space</kbd> → <kbd>b</kbd> と同じ)。Vim の標準の <kbd>⌃ Ctrl</kbd> + <kbd>T</kbd> は netrw に割り当てたので使えない |
 | <kbd>g</kbd> → <kbd>r</kbd> → <kbd>r</kbd> | 使っているところの一覧 |
 | <kbd>g</kbd> → <kbd>r</kbd> → <kbd>n</kbd> | 名前を変える(使っているところもまとめて) |
 | <kbd>g</kbd> → <kbd>r</kbd> → <kbd>a</kbd> | 直し方の候補(コードアクション) |
@@ -138,6 +178,7 @@ Ruby・TypeScript などのファイルを開くと、LSP のサーバーが見�
 | [lazy.nvim](https://github.com/folke/lazy.nvim) | プラグインを入れる・更新する(`:Lazy`) | vim-plug |
 | [fzf-lua](https://github.com/ibhagwan/fzf-lua) | ファイル・最近のファイル・grep の一覧 | unite.vim、neomru.vim、vimproc |
 | [nvim-lspconfig](https://github.com/neovim/nvim-lspconfig) | LSP のサーバーごとの設定 | syntastic |
+| [mini.clue](https://github.com/nvim-mini/mini.clue) | <kbd>␣ Space</kbd> などを押して待つと、続けて押せるキーを出す | (なし) |
 | (標準)netrw | ファイルツリー | nerdtree |
 
 プラグインのバージョンは固定していません(`lazy-lock.json` は dotfiles で管理しない)。新しい Mac では、`install.sh` を実行したときの最新が入ります。今の Mac で更新するときは `:Lazy update` を実行します。最新で動かなくなったら、古いバージョンに戻すのではなく、PR で dotfiles の設定を最新に合わせて直します。
