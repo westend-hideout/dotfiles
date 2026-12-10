@@ -23,6 +23,12 @@ vim.keymap.set("n", "<C-k>", "<C-w>k")
 vim.keymap.set("n", "<C-l>", "<C-w>l")
 vim.keymap.set("n", "<Leader><Tab>", "<C-w>w")
 
+-- == 定義へ飛ぶ・戻る ==========================================
+-- ,j(jump)で定義へ。LSP がつながっていれば LSP で、ファイルをまたいで飛ぶ。
+-- ,b(back)で飛ぶ前の場所へ戻る(ジャンプリストを 1 つ戻る)
+vim.keymap.set("n", ",j", "<C-]>", { desc = "定義へ飛ぶ" })
+vim.keymap.set("n", ",b", "<C-o>", { desc = "飛ぶ前の場所に戻る" })
+
 -- == ファイルツリー(Neovim 標準の netrw) ========================
 -- nerdtree の代わり。<C-t> で左に開き、もう一度押すと閉じる。
 -- 隠しファイルは netrw の既定で表示される
@@ -80,6 +86,13 @@ require("lazy").setup({
         { ",g", function() grep_prompt() end, desc = "grep" },
         { ",cg", function() grep_prompt(vim.fn.expand("<cword>")) end, desc = "カーソルの単語で grep" },
         { ",r", function() require("fzf-lua").grep({ resume = true }) end, desc = "grep の結果を開き直す" },
+        -- LSP の結果をプレビュー付きの一覧で見る(コードを読むとき用)
+        { ",o", function() require("fzf-lua").lsp_document_symbols() end, desc = "このファイルの目次" },
+        { ",s", function() require("fzf-lua").lsp_live_workspace_symbols() end, desc = "クラスやメソッドを名前で探す" },
+        { ",u", function() require("fzf-lua").lsp_references() end, desc = "使っているところ" },
+        -- ruby-lsp は対応していない(使っているところ ,u で代わりにする)
+        { ",i", function() require("fzf-lua").lsp_incoming_calls() end, desc = "誰が呼んでいるか" },
+        { ",I", function() require("fzf-lua").lsp_outgoing_calls() end, desc = "何を呼んでいるか" },
       },
       opts = {},
     },

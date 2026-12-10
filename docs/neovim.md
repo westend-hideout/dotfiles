@@ -73,6 +73,32 @@
 - 最後の grep を、同じ検索語・同じ絞り込みのまま開き直す
 - 使いどころ:grep の結果から 1 つ開いて見たあと、次の候補を見に戻るとき
 
+### 🦘 定義へ飛ぶ・戻る
+
+| キー | すること |
+|---|---|
+| <kbd>,</kbd> → <kbd>j</kbd>(**j**ump) | カーソルの下のクラスやメソッドの定義へ飛ぶ。ファイルをまたいで飛ぶ(VS Code の Cmd+クリック) |
+| <kbd>,</kbd> → <kbd>b</kbd>(**b**ack) | 飛ぶ前の場所に戻る |
+
+- 例:`class CareersController < ApplicationController` の `ApplicationController` の上で <kbd>,</kbd> → <kbd>j</kbd> → `application_controller.rb` が開く。<kbd>,</kbd> → <kbd>b</kbd> で元の行に戻る
+- 飛んだ先でさらに <kbd>,</kbd> → <kbd>j</kbd> で奥へ進み、<kbd>,</kbd> → <kbd>b</kbd> で 1 つずつ戻れる
+- 下の一覧から飛んだときも、<kbd>,</kbd> → <kbd>b</kbd> で戻れる
+- LSP がつながっていないファイルでは、ctags の目次(`tags` ファイル)で探す。目次もなければ「タグファイルがない」と出る
+
+### 📖 コードを読む(LSP の一覧)
+
+LSP がつながっているファイルで使います。どれも一覧がプレビュー付きで出て、<kbd>Enter</kbd> でその場所に飛びます。戻るときは <kbd>,</kbd> → <kbd>b</kbd>。
+
+| キー | 出る一覧 | 使いどころ |
+|---|---|---|
+| <kbd>,</kbd> → <kbd>o</kbd> | このファイルの目次(クラス・メソッド・定数) | 初めて開いたファイルの全体をつかむ。打って絞れば、メソッドへすぐ飛べる |
+| <kbd>,</kbd> → <kbd>s</kbd> | プロジェクト全体のクラス・メソッド | 名前は知っているが、どのファイルにあるか分からないとき。打つたびに探し直す |
+| <kbd>,</kbd> → <kbd>u</kbd> | カーソルの下のものを使っているところ | このメソッドを変えたら、どこに影響するか |
+| <kbd>,</kbd> → <kbd>i</kbd> | カーソルの下のメソッドを呼んでいるところ(呼び出し元) | 処理の流れを上にたどる |
+| <kbd>,</kbd> → <kbd>⇧ Shift</kbd> + <kbd>I</kbd> | カーソルの下のメソッドが呼んでいるところ(呼び出し先) | 処理の流れを下にたどる |
+
+Ruby(ruby-lsp)は呼び出し元・呼び出し先(<kbd>,</kbd> → <kbd>i</kbd> / <kbd>⇧ Shift</kbd> + <kbd>I</kbd>)に対応していません。代わりに <kbd>,</kbd> → <kbd>u</kbd> を使います。TypeScript(tsc)は全部使えます。
+
 ### ⌨️ 一覧の中のキー
 
 | キー | すること |
@@ -124,7 +150,7 @@ Ruby・TypeScript などのファイルを開くと、LSP のサーバーが見�
 | キー | すること |
 |---|---|
 | <kbd>⇧ Shift</kbd> + <kbd>K</kbd> | カーソルの下のものの説明(型やドキュメント)を出す |
-| <kbd>⌃ Ctrl</kbd> + <kbd>]</kbd> | 定義に飛ぶ(<kbd>⌃ Ctrl</kbd> + <kbd>T</kbd> は netrw に割り当てたので、戻るのは <kbd>⌃ Ctrl</kbd> + <kbd>O</kbd>) |
+| <kbd>⌃ Ctrl</kbd> + <kbd>]</kbd> | 定義に飛ぶ(<kbd>,</kbd> → <kbd>j</kbd> と同じ)。戻るのは <kbd>⌃ Ctrl</kbd> + <kbd>O</kbd>(<kbd>,</kbd> → <kbd>b</kbd> と同じ)。Vim の標準の <kbd>⌃ Ctrl</kbd> + <kbd>T</kbd> は netrw に割り当てたので使えない |
 | <kbd>g</kbd> → <kbd>r</kbd> → <kbd>r</kbd> | 使っているところの一覧 |
 | <kbd>g</kbd> → <kbd>r</kbd> → <kbd>n</kbd> | 名前を変える(使っているところもまとめて) |
 | <kbd>g</kbd> → <kbd>r</kbd> → <kbd>a</kbd> | 直し方の候補(コードアクション) |
