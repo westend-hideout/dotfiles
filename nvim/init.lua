@@ -2,6 +2,11 @@
 -- vim-plug の頃の init.vim から移した。unite → fzf-lua、nerdtree → netrw、syntastic → LSP、
 -- vim-airline → 標準のステータスライン。キーの割り当ては docs/neovim.md にまとめている。
 
+-- == Leader キー ===============================================
+-- 自分の割り当ては <Space> + 分類 + 機能(例:<Space>ff)。分類は f ファイル、s 探す、c コード。
+-- lazy.nvim の keys も Leader を使うので、どの割り当てより先に決める
+vim.g.mapleader = " "
+
 -- == カラースキーム ============================================
 vim.cmd.colorscheme("one")
 
@@ -21,13 +26,13 @@ vim.keymap.set("n", "<C-h>", "<C-w>h")
 vim.keymap.set("n", "<C-j>", "<C-w>j")
 vim.keymap.set("n", "<C-k>", "<C-w>k")
 vim.keymap.set("n", "<C-l>", "<C-w>l")
-vim.keymap.set("n", "<Leader><Tab>", "<C-w>w")
+vim.keymap.set("n", "<Leader><Tab>", "<C-w>w", { desc = "次のウィンドウへ" })
 
 -- == 定義へ飛ぶ・戻る ==========================================
--- ,j(jump)で定義へ。LSP がつながっていれば LSP で、ファイルをまたいで飛ぶ。
--- ,b(back)で飛ぶ前の場所へ戻る(ジャンプリストを 1 つ戻る)
-vim.keymap.set("n", ",j", "<C-]>", { desc = "定義へ飛ぶ" })
-vim.keymap.set("n", ",b", "<C-o>", { desc = "飛ぶ前の場所に戻る" })
+-- <Space>j(jump)で定義へ。LSP がつながっていれば LSP で、ファイルをまたいで飛ぶ。
+-- <Space>b(back)で飛ぶ前の場所へ戻る(ジャンプリストを 1 つ戻る)
+vim.keymap.set("n", "<Leader>j", "<C-]>", { desc = "定義へ飛ぶ" })
+vim.keymap.set("n", "<Leader>b", "<C-o>", { desc = "飛ぶ前の場所に戻る" })
 
 -- == ファイルツリー(Neovim 標準の netrw) ========================
 -- nerdtree の代わり。<C-t> で左に開き、もう一度押すと閉じる。
@@ -65,7 +70,7 @@ end
 vim.opt.rtp:prepend(lazypath)
 
 -- unite grep と同じく、検索語を入力欄で聞いて正規表現のまま rg に渡す。
--- default を渡すと、その文字を入れた状態で聞く(,cg のカーソルの単語)。
+-- default を渡すと、その文字を入れた状態で聞く(<Space>sw のカーソルの単語)。
 local function grep_prompt(default)
   local search = vim.fn.input({ prompt = "Grep> ", default = default or "", cancelreturn = "" })
   if search == "" then return end
@@ -78,26 +83,53 @@ require("lazy").setup({
       "ibhagwan/fzf-lua",
       cmd = "FzfLua",
       keys = {
-        -- 最近のファイル(今のセッションで開いたものも含める)
-        { ",f", function() require("fzf-lua").history() end, desc = "最近のファイル" },
-        { "<C-U><C-R>", function() require("fzf-lua").history() end, desc = "最近のファイル" },
-        -- ファイル一覧(下の階層まで)
-        { "<C-U><C-F>", function() require("fzf-lua").files() end, desc = "ファイル一覧" },
-        { ",g", function() grep_prompt() end, desc = "grep" },
-        { ",cg", function() grep_prompt(vim.fn.expand("<cword>")) end, desc = "カーソルの単語で grep" },
-        { ",r", function() require("fzf-lua").grep({ resume = true }) end, desc = "grep の結果を開き直す" },
-        -- LSP の結果をプレビュー付きの一覧で見る(コードを読むとき用)
-        { ",o", function() require("fzf-lua").lsp_document_symbols() end, desc = "このファイルの目次" },
-        { ",s", function() require("fzf-lua").lsp_live_workspace_symbols() end, desc = "クラスやメソッドを名前で探す" },
-        { ",u", function() require("fzf-lua").lsp_references() end, desc = "使っているところ" },
-        -- ruby-lsp は対応していない(使っているところ ,u で代わりにする)
-        { ",i", function() require("fzf-lua").lsp_incoming_calls() end, desc = "誰が呼んでいるか" },
-        { ",I", function() require("fzf-lua").lsp_outgoing_calls() end, desc = "何を呼んでいるか" },
+        -- f(find):ファイルを開く
+        { "<Leader>ff", function() require("fzf-lua").files() end, desc = "ファイル一覧" },
+        -- 今のセッションで開いたものも含める
+        { "<Leader>fr", function() require("fzf-lua").history() end, desc = "最近のファイル" },
+        -- s(search):中身を探す
+        { "<Leader>sg", function() grep_prompt() end, desc = "grep" },
+        { "<Leader>sw", function() grep_prompt(vim.fn.expand("<cword>")) end, desc = "カーソルの単語で grep" },
+        { "<Leader>sr", function() require("fzf-lua").grep({ resume = true }) end, desc = "grep の結果を開き直す" },
+        -- c(code):LSP の結果をプレビュー付きの一覧で見る(コードを読むとき用)
+        { "<Leader>co", function() require("fzf-lua").lsp_document_symbols() end, desc = "このファイルの目次" },
+        { "<Leader>cs", function() require("fzf-lua").lsp_live_workspace_symbols() end, desc = "クラスやメソッドを名前で探す" },
+        { "<Leader>cu", function() require("fzf-lua").lsp_references() end, desc = "使っているところ" },
+        -- ruby-lsp は対応していない(使っているところ <Space>cu で代わりにする)
+        { "<Leader>ci", function() require("fzf-lua").lsp_incoming_calls() end, desc = "呼び出し元" },
+        { "<Leader>cI", function() require("fzf-lua").lsp_outgoing_calls() end, desc = "呼び出し先" },
       },
       opts = {},
     },
     -- LSP のサーバーごとの設定(lsp/*.lua)。有効にするのは下の vim.lsp.enable
     { "neovim/nvim-lspconfig" },
+    -- キーの候補を出す。<Space> などを押して待つと、続けて押せるキーと説明(desc)が下に出る
+    {
+      "nvim-mini/mini.clue",
+      config = function()
+        local miniclue = require("mini.clue")
+        miniclue.setup({
+          triggers = {
+            { mode = { "n", "x" }, keys = "<Leader>" },
+            { mode = "n", keys = "[" },
+            { mode = "n", keys = "]" },
+            { mode = { "n", "x" }, keys = "g" },
+            { mode = "n", keys = "<C-w>" },
+            { mode = { "n", "x" }, keys = "z" },
+          },
+          clues = {
+            { mode = "n", keys = "<Leader>f", desc = "+ファイルを開く" },
+            { mode = "n", keys = "<Leader>s", desc = "+中身を探す" },
+            { mode = "n", keys = "<Leader>c", desc = "+コードを読む" },
+            miniclue.gen_clues.square_brackets(),
+            miniclue.gen_clues.g(),
+            miniclue.gen_clues.windows(),
+            miniclue.gen_clues.z(),
+          },
+          window = { delay = 500 },
+        })
+      end,
+    },
   },
   install = { colorscheme = { "one" } },
   checker = { enabled = false },
