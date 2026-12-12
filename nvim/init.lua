@@ -26,13 +26,13 @@ vim.keymap.set("n", "<C-h>", "<C-w>h")
 vim.keymap.set("n", "<C-j>", "<C-w>j")
 vim.keymap.set("n", "<C-k>", "<C-w>k")
 vim.keymap.set("n", "<C-l>", "<C-w>l")
-vim.keymap.set("n", "<Leader><Tab>", "<C-w>w", { desc = "次のウィンドウへ" })
+vim.keymap.set("n", "<Leader><Tab>", "<C-w>w", { desc = "次のウィンドウへ移る" })
 
 -- == 定義へ飛ぶ・戻る ==========================================
 -- <Space>j(jump)で定義へ。LSP がつながっていれば LSP で、ファイルをまたいで飛ぶ。
--- <Space>b(back)で飛ぶ前の場所へ戻る(ジャンプリストを 1 つ戻る)
-vim.keymap.set("n", "<Leader>j", "<C-]>", { desc = "定義へ飛ぶ" })
-vim.keymap.set("n", "<Leader>b", "<C-o>", { desc = "飛ぶ前の場所に戻る" })
+-- <Space>b(back)で jump で飛んだ元の場所へ戻る(ジャンプリストを 1 つ戻るので、一覧から飛んだあとも戻れる)
+vim.keymap.set("n", "<Leader>j", "<C-]>", { desc = "jump:カーソルの下の名前の定義へ飛ぶ(back で戻る)" })
+vim.keymap.set("n", "<Leader>b", "<C-o>", { desc = "back:jump で飛んだ元の場所に戻る" })
 
 -- == 外で書き換えられたファイルを読み直す ======================
 -- Claude Code が書き換えたファイルを、開いたままでも新しい中身にする。
@@ -54,9 +54,32 @@ vim.api.nvim_create_autocmd("FileChangedShellPost", {
   end,
 })
 
--- == git の変更箇所を順に回る ==================================
--- git jump diff(git に付いてくる)で、変更した行を quickfix に入れる。<C-n> で次、<C-p> で前へ。
--- まだ git に追加していない新しいファイルは入らない(<Space>gs の一覧で見る)
+-- == 変更箇所を順に確かめる(<Space>gj) =======================
+-- git diff を Neovim の中で見る。git jump diff(git に付いてくる)で変更箇所を quickfix に入れ、
+-- <C-n> / <C-p> で順に飛ぶ。確かめている間だけ gitsigns の印と背景の色を出し、
+-- 飛んだ先では変わる前の行を赤で出す。一覧を閉じる(<Space>q)と色も消える
+local REVIEW_TITLE = "git の変更箇所  <C-n> 次へ / <C-p> 前へ  <Space>q で閉じる"
+local reviewing = false
+
+local function set_reviewing(on)
+  reviewing = on
+  local gs = require("gitsigns")
+  gs.toggle_signs(on)
+  gs.toggle_linehl(on)
+end
+
+-- 飛んだ先の変更箇所で、変わる前の行(赤)を出す。
+-- 開いたばかりのファイルは gitsigns が差分を調べ終わるまで少しかかるので、終わるのを待つ
+local function show_old_lines(tries)
+  if not reviewing then return end
+  tries = tries or 0
+  if vim.b.gitsigns_status_dict == nil and tries < 20 then
+    vim.defer_fn(function() show_old_lines(tries + 1) end, 50)
+    return
+  end
+  require("gitsigns").preview_hunk_inline()
+end
+
 -- 今が一覧の何番目かと、移るキーを画面の下に出す(:messages には残さない)
 local function quickfix_hint(edge)
   local qf = vim.fn.getqflist({ idx = 0, size = 0 })
@@ -65,23 +88,43 @@ local function quickfix_hint(edge)
   vim.api.nvim_echo({ { text } }, false, {})
 end
 
-local function git_jump_diff()
+local function git_review()
   local result = vim.system({ "git", "jump", "--stdout", "diff" }, { text = true }):wait()
   if result.code ~= 0 then
     vim.notify("git jump diff に失敗しました:\n" .. (result.stderr or ""), vim.log.levels.ERROR)
     return
   end
   local lines = vim.split(result.stdout, "\n", { trimempty = true })
+  -- git jump diff に入らない新しいファイル(まだ git add していないもの)は、1 行目を入れる
+  local untracked = vim.system({ "git", "ls-files", "--others", "--exclude-standard" }, { text = true }):wait()
+  for _, path in ipairs(vim.split(untracked.stdout or "", "\n", { trimempty = true })) do
+    table.insert(lines, path .. ":1:1: (新しいファイル)")
+  end
   if #lines == 0 then
     vim.notify("変更はありません")
     return
   end
-  -- title は一覧の窓の下の行に出るので、移るキーのヒントも入れておく
-  vim.fn.setqflist({}, " ", { title = "git の変更箇所  <C-n> 次へ / <C-p> 前へ", lines = lines, efm = "%f:%l:%c: %m" })
+  -- title は一覧の窓の下の行に出るので、キーのヒントも入れておく
+  vim.fn.setqflist({}, " ", { title = REVIEW_TITLE, lines = lines, efm = "%f:%l:%c: %m" })
+  set_reviewing(true)
   vim.cmd("copen | cfirst")
   quickfix_hint()
+  show_old_lines()
 end
-vim.keymap.set("n", "<Leader>gj", git_jump_diff, { desc = "変更箇所を順に回る(<C-n> で次へ)" })
+vim.keymap.set("n", "<Leader>gj", git_review, { desc = "jump:変更箇所を順に確かめる(git diff)" })
+
+-- 確かめている一覧の窓を閉じたら、印と色を消す
+vim.api.nvim_create_autocmd("WinClosed", {
+  group = vim.api.nvim_create_augroup("GitReview", { clear = true }),
+  callback = function(args)
+    local win = tonumber(args.match)
+    local info = win and vim.fn.getwininfo(win)[1]
+    if reviewing and info and info.quickfix == 1 and info.loclist == 0
+      and vim.fn.getqflist({ title = 0 }).title == REVIEW_TITLE then
+      set_reviewing(false)
+    end
+  end,
+})
 
 -- quickfix の一覧を 1 つずつ移る(]q / [q と同じ)。git の変更箇所のほか、grep の結果を一覧に送ったときにも使える。
 -- 元の <C-n> / <C-p>(1 行下 / 上)は j / k と同じなので上書きする
@@ -92,9 +135,12 @@ local function quickfix_step(cmd, edge)
   end
   local ok = pcall(vim.cmd, cmd)
   quickfix_hint(not ok and edge or nil)
+  if ok then show_old_lines() end
 end
 vim.keymap.set("n", "<C-n>", function() quickfix_step("cnext", "最後の箇所です") end, { desc = "一覧の次の箇所へ" })
 vim.keymap.set("n", "<C-p>", function() quickfix_step("cprevious", "最初の箇所です") end, { desc = "一覧の前の箇所へ" })
+-- どの窓にいても、下の一覧の窓だけを閉じる(:cclose と同じ)
+vim.keymap.set("n", "<Leader>q", "<Cmd>cclose<CR>", { desc = "quickfix:下の一覧の窓を閉じる" })
 
 -- == ファイルツリー(Neovim 標準の netrw) ========================
 -- nerdtree の代わり。<C-t> で左に開き、もう一度押すと閉じる。
@@ -117,6 +163,35 @@ vim.api.nvim_create_autocmd({ "VimEnter", "WinEnter" }, {
   callback = function() vim.fn.matchadd("ZenkakuSpace", "　") end,
 })
 zenkaku_space_highlight()
+
+-- == 変更箇所の色(gitsigns、<Space>gj で確かめている間だけ出る) ==
+-- git diff と同じく、今の行(足した行・変えた行)は緑、変わる前の行は赤。
+-- gitsigns の既定は DiffAdd などをそのまま使い、文字が白になってコードの色分けが消える。
+-- 背景の色だけにして、コメント(灰色の文字)も読めるよう、普段の背景(#282c34)に近い暗い色にする
+local function git_line_highlight()
+  local green, red = "#1f3a2a", "#3d2328"
+  vim.api.nvim_set_hl(0, "GitSignsAddLn", { bg = green })
+  vim.api.nvim_set_hl(0, "GitSignsChangeLn", { bg = green })
+  vim.api.nvim_set_hl(0, "GitSignsUntrackedLn", { bg = green }) -- 新しいファイル
+  vim.api.nvim_set_hl(0, "GitSignsAddPreview", { bg = green }) -- 変わる前を出しているときの、今の行
+  -- 変わる前の行は gitsigns が文字だけで出すので(コードの色分けなし)、文字の色も決める
+  vim.api.nvim_set_hl(0, "GitSignsDeleteVirtLn", { bg = red, fg = "#e09ca4" })
+  -- 行の中で変わった部分。既定は白黒反転で強すぎるので、少し明るい緑と赤にする
+  vim.api.nvim_set_hl(0, "GitSignsAddInline", { bg = "#2f5a3d" })
+  vim.api.nvim_set_hl(0, "GitSignsChangeInline", { bg = "#2f5a3d" })
+  vim.api.nvim_set_hl(0, "GitSignsDeleteInline", { bg = "#6b2f38" })
+  -- stage した行は色を付けない(まだ見ていない行だけに色が残る)。
+  -- 空にすると gitsigns が色を入れ直すので、普段の背景(Normal)と同じ色にする
+  local normal_bg = vim.api.nvim_get_hl(0, { name = "Normal", link = false }).bg
+  for _, kind in ipairs({ "Add", "Change", "Changedelete", "Untracked" }) do
+    vim.api.nvim_set_hl(0, "GitSignsStaged" .. kind .. "Ln", { bg = normal_bg })
+  end
+end
+vim.api.nvim_create_autocmd("ColorScheme", {
+  group = vim.api.nvim_create_augroup("GitLineHighlight", { clear = true }),
+  callback = git_line_highlight,
+})
+git_line_highlight()
 
 -- == lazy.nvim =================================================
 local lazypath = vim.fn.stdpath("data") .. "/lazy/lazy.nvim"
@@ -146,28 +221,34 @@ require("lazy").setup({
       cmd = "FzfLua",
       keys = {
         -- f(find):ファイルを開く
-        { "<Leader>ff", function() require("fzf-lua").files() end, desc = "ファイル一覧" },
+        { "<Leader>ff", function() require("fzf-lua").files() end, desc = "files:ファイルを名前で探して開く" },
         -- 今のセッションで開いたものも含める
-        { "<Leader>fr", function() require("fzf-lua").history() end, desc = "最近のファイル" },
+        { "<Leader>fr", function() require("fzf-lua").history() end, desc = "recent:最近開いたファイルを開く" },
         -- s(search):中身を探す
-        { "<Leader>sg", function() grep_prompt() end, desc = "grep" },
-        { "<Leader>sw", function() grep_prompt(vim.fn.expand("<cword>")) end, desc = "カーソルの単語で grep" },
-        { "<Leader>sr", function() require("fzf-lua").grep({ resume = true }) end, desc = "grep の結果を開き直す" },
+        { "<Leader>sg", function() grep_prompt() end, desc = "grep:打った文字で探す" },
+        { "<Leader>sw", function() grep_prompt(vim.fn.expand("<cword>")) end, desc = "word:カーソルの単語で探す" },
+        { "<Leader>sr", function() require("fzf-lua").grep({ resume = true }) end, desc = "resume:最後の grep の結果を開き直す" },
         -- c(code):LSP の結果をプレビュー付きの一覧で見る(コードを読むとき用)
-        { "<Leader>co", function() require("fzf-lua").lsp_document_symbols() end, desc = "このファイルの目次" },
-        { "<Leader>cs", function() require("fzf-lua").lsp_live_workspace_symbols() end, desc = "クラスやメソッドを名前で探す" },
-        { "<Leader>cu", function() require("fzf-lua").lsp_references() end, desc = "使っているところ" },
+        { "<Leader>co", function() require("fzf-lua").lsp_document_symbols() end, desc = "outline:このファイルの目次" },
+        { "<Leader>cs", function() require("fzf-lua").lsp_live_workspace_symbols() end, desc = "symbol:クラスやメソッドを名前で探す" },
+        { "<Leader>cu", function() require("fzf-lua").lsp_references() end, desc = "usages:カーソルの下のものを使っているところ" },
         -- ruby-lsp は対応していない(使っているところ <Space>cu で代わりにする)
-        { "<Leader>ci", function() require("fzf-lua").lsp_incoming_calls() end, desc = "呼び出し元" },
-        { "<Leader>cI", function() require("fzf-lua").lsp_outgoing_calls() end, desc = "呼び出し先" },
-        -- g(git):Claude Code などが変えたところを見る(git に追加する前の変更)
-        { "<Leader>gs", function() require("fzf-lua").git_status() end, desc = "変更したファイルの一覧" },
-        { "<Leader>gh", function() require("fzf-lua").git_hunks() end, desc = "変更箇所の一覧" },
-        -- 今開いているファイルについて
-        { "<Leader>gb", function() require("fzf-lua").git_blame() end, desc = "各行を最後に変えたコミット(blame)" },
-        { "<Leader>gl", function() require("fzf-lua").git_bcommits() end, desc = "このファイルの履歴" },
+        { "<Leader>ci", function() require("fzf-lua").lsp_incoming_calls() end, desc = "incoming:このメソッドを呼んでいるところ(呼び出し元)" },
+        { "<Leader>cc", function() require("fzf-lua").lsp_outgoing_calls() end, desc = "callees:このメソッドが呼んでいるところ(呼び出し先)" },
+        -- g(git):開いているファイルの履歴を見る(変更箇所を確かめる <Space>gj は上の git_review)
+        { "<Leader>gl", function() require("fzf-lua").git_bcommits() end, desc = "log:開いているファイルの変更履歴を見る(git log)" },
+        { "<Leader>gb", function() require("fzf-lua").git_blame() end, desc = "blame:各行を最後に変えたコミットを見る(git blame)" },
       },
       opts = {},
+    },
+    -- 変わった行の印と色、変わる前の行の表示。<Space>gj で確かめている間だけ出す(上の git_review)
+    {
+      "lewis6991/gitsigns.nvim",
+      opts = {
+        signcolumn = false, -- 普段は印も色も出さない
+        linehl = false,
+        attach_to_untracked = true, -- 新しいファイルも、確かめるときは全部の行に色を付ける
+      },
     },
     -- LSP のサーバーごとの設定(lsp/*.lua)。有効にするのは下の vim.lsp.enable
     { "neovim/nvim-lspconfig" },
@@ -186,16 +267,18 @@ require("lazy").setup({
             { mode = { "n", "x" }, keys = "z" },
           },
           clues = {
-            { mode = "n", keys = "<Leader>f", desc = "+ファイルを開く" },
-            { mode = "n", keys = "<Leader>s", desc = "+中身を探す" },
-            { mode = "n", keys = "<Leader>c", desc = "+コードを読む" },
-            { mode = "n", keys = "<Leader>g", desc = "+git の変更を見る" },
+            -- 説明は「頭文字:何をするか」にそろえる(何の頭文字か分かると思い出しやすい)
+            { mode = "n", keys = "<Leader>f", desc = "+find:ファイルを開く" },
+            { mode = "n", keys = "<Leader>s", desc = "+search:ファイルの中身を探す(grep)" },
+            { mode = "n", keys = "<Leader>c", desc = "+code:コードを読む(LSP)" },
+            { mode = "n", keys = "<Leader>g", desc = "+git:変更箇所を確かめる・履歴を見る" },
             miniclue.gen_clues.square_brackets(),
             miniclue.gen_clues.g(),
             miniclue.gen_clues.windows(),
             miniclue.gen_clues.z(),
           },
-          window = { delay = 500 },
+          -- 幅は説明の長さに合わせる(既定は 30 文字分で、説明が切れる)
+          window = { delay = 500, config = { width = "auto" } },
         })
       end,
     },

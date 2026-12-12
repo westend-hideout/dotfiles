@@ -21,9 +21,11 @@
 | <kbd>f</kbd>(**f**ind) | ファイルを開く |
 | <kbd>s</kbd>(**s**earch) | 中身を探す |
 | <kbd>c</kbd>(**c**ode) | コードを読む(LSP) |
-| <kbd>g</kbd>(**g**it) | git の変更を見る |
+| <kbd>g</kbd>(**g**it) | 変更箇所を確かめる・履歴を見る |
 
-<kbd>␣ Space</kbd> を押して少し待つと、画面の下に続けて押せるキーと説明が出ます(mini.clue)。<kbd>␣ Space</kbd> → <kbd>c</kbd> まで押して待てば、コードを読むキーだけが出ます。<kbd>g</kbd>、<kbd>z</kbd>、<kbd>[</kbd>、<kbd>]</kbd>、<kbd>⌃ Ctrl</kbd> + <kbd>W</kbd> でも、Vim の標準のキーの候補が出ます。
+よく使うもの(<kbd>j</kbd> jump、<kbd>b</kbd> back、<kbd>q</kbd> quickfix を閉じる、<kbd>Tab</kbd> 次のウィンドウ)は、分類なしの 2 打です。
+
+<kbd>␣ Space</kbd> を押して少し待つと、画面の下に続けて押せるキーと説明が出ます(mini.clue)。説明は `頭文字:何をするか` の形にそろえているので、何の頭文字かで思い出せます(例:`files:ファイルを名前で探して開く`)。<kbd>␣ Space</kbd> → <kbd>c</kbd> まで押して待てば、コードを読むキーだけが出ます。<kbd>g</kbd>、<kbd>z</kbd>、<kbd>[</kbd>、<kbd>]</kbd>、<kbd>⌃ Ctrl</kbd> + <kbd>W</kbd> でも、Vim の標準のキーの候補が出ます。
 
 ## 🔍 探して開く(fzf-lua)
 
@@ -90,12 +92,12 @@
 
 | キー | すること |
 |---|---|
-| <kbd>␣ Space</kbd> → <kbd>j</kbd>(**j**ump) | カーソルの下のクラスやメソッドの定義へ飛ぶ。ファイルをまたいで飛ぶ(VS Code の Cmd+クリック) |
-| <kbd>␣ Space</kbd> → <kbd>b</kbd>(**b**ack) | 飛ぶ前の場所に戻る |
+| <kbd>␣ Space</kbd> → <kbd>j</kbd>(**j**ump) | カーソルの下の名前(クラスやメソッド)の定義へ飛ぶ。ファイルをまたいで飛ぶ(VS Code の Cmd+クリック) |
+| <kbd>␣ Space</kbd> → <kbd>b</kbd>(**b**ack) | jump で飛んだ元の場所に戻る |
 
-- 例:`class CareersController < ApplicationController` の `ApplicationController` の上で <kbd>␣ Space</kbd> → <kbd>j</kbd> → `application_controller.rb` が開く。<kbd>␣ Space</kbd> → <kbd>b</kbd> で元の行に戻る
+- カーソルは、名前を使っている側に置く。例:`class CareersController < ApplicationController` の `ApplicationController` の上で <kbd>␣ Space</kbd> → <kbd>j</kbd> → `application_controller.rb` が開く。<kbd>␣ Space</kbd> → <kbd>b</kbd> で元の行に戻る
 - 飛んだ先でさらに <kbd>␣ Space</kbd> → <kbd>j</kbd> で奥へ進み、<kbd>␣ Space</kbd> → <kbd>b</kbd> で 1 つずつ戻れる
-- 下の一覧から飛んだときも、<kbd>␣ Space</kbd> → <kbd>b</kbd> で戻れる
+- <kbd>␣ Space</kbd> → <kbd>b</kbd> は、一覧から飛んだときや <kbd>⌃ Ctrl</kbd> + <kbd>N</kbd> で変更箇所に飛んだときにも戻れる(大きく移る前の場所に戻る)
 - LSP がつながっていないファイルでは、ctags の目次(`tags` ファイル)で探す。目次もなければ「タグファイルがない」と出る
 
 ### 📖 コードを読む(LSP の一覧)
@@ -108,9 +110,9 @@ LSP がつながっているファイルで使います。どれも一覧がプ�
 | <kbd>␣ Space</kbd> → <kbd>c</kbd> → <kbd>s</kbd>(**s**ymbol) | プロジェクト全体のクラス・メソッド | 名前は知っているが、どのファイルにあるか分からないとき。打つたびに探し直す |
 | <kbd>␣ Space</kbd> → <kbd>c</kbd> → <kbd>u</kbd>(**u**sages) | カーソルの下のものを使っているところ | このメソッドを変えたら、どこに影響するか |
 | <kbd>␣ Space</kbd> → <kbd>c</kbd> → <kbd>i</kbd>(**i**ncoming) | カーソルの下のメソッドを呼んでいるところ(呼び出し元) | 処理の流れを上にたどる |
-| <kbd>␣ Space</kbd> → <kbd>c</kbd> → <kbd>⇧ Shift</kbd> + <kbd>I</kbd> | カーソルの下のメソッドが呼んでいるところ(呼び出し先) | 処理の流れを下にたどる |
+| <kbd>␣ Space</kbd> → <kbd>c</kbd> → <kbd>c</kbd>(**c**allees) | カーソルの下のメソッドが呼んでいるところ(呼び出し先) | 処理の流れを下にたどる |
 
-Ruby(ruby-lsp)は呼び出し元・呼び出し先(<kbd>␣ Space</kbd> → <kbd>c</kbd> → <kbd>i</kbd> / <kbd>⇧ Shift</kbd> + <kbd>I</kbd>)に対応していません。代わりに <kbd>␣ Space</kbd> → <kbd>c</kbd> → <kbd>u</kbd> を使います。TypeScript(tsc)は全部使えます。
+Ruby(ruby-lsp)は呼び出し元・呼び出し先(<kbd>␣ Space</kbd> → <kbd>c</kbd> → <kbd>i</kbd> / <kbd>c</kbd>)に対応していません。代わりに <kbd>␣ Space</kbd> → <kbd>c</kbd> → <kbd>u</kbd> を使います。TypeScript(tsc)は全部使えます。
 
 ### ⌨️ 一覧の中のキー
 
@@ -126,32 +128,50 @@ Ruby(ruby-lsp)は呼び出し元・呼び出し先(<kbd>␣ Space</kbd> → <kbd
 
 入力欄から抜けて <kbd>j</kbd> <kbd>k</kbd> で動く使い方(unite のノーマルモード)はできません。
 
-## 🔀 git の変更を見る
+## 🔀 git
 
-Claude Code などが変えたところを、Neovim で開いて確かめるときに使います。どれも、まだ `git add` していない変更が対象です。
-
-| キー | すること | 使いどころ |
+| 場面 | キー | すること |
 |---|---|---|
-| <kbd>␣ Space</kbd> → <kbd>g</kbd> → <kbd>s</kbd>(**s**tatus) | 変更したファイルの一覧。右に差分のプレビューが出る。新しく作ったファイルも出る | どのファイルが変わったかを見て、1 つずつ開く |
-| <kbd>␣ Space</kbd> → <kbd>g</kbd> → <kbd>h</kbd>(**h**unks) | 変更箇所(差分のかたまり)の一覧。<kbd>Enter</kbd> でその行に飛ぶ | 変わったところを、打って絞りながら探す |
-| <kbd>␣ Space</kbd> → <kbd>g</kbd> → <kbd>j</kbd>(**j**ump) | 変更箇所を下の一覧(quickfix)に入れて、最初の箇所に飛ぶ | 変わったところを上から順に全部見る |
-| <kbd>␣ Space</kbd> → <kbd>g</kbd> → <kbd>b</kbd>(**b**lame) | 今のファイルの各行を、最後に変えたコミットと並べる。右にそのコミットの差分が出る | この行はいつ、なぜ変わったかを見る |
-| <kbd>␣ Space</kbd> → <kbd>g</kbd> → <kbd>l</kbd>(**l**og) | 今のファイルを変えたコミットの一覧(履歴)。右にその時の差分が出て、<kbd>Enter</kbd> でその時の中身を開く | このファイルがどう変わってきたかを見る |
+| 変更箇所を確かめる | <kbd>␣ Space</kbd> → <kbd>g</kbd> → <kbd>j</kbd>(**j**ump) | 変更箇所を順に飛びながら、git diff のように赤と緑で見る |
+| 履歴を見る | <kbd>␣ Space</kbd> → <kbd>g</kbd> → <kbd>l</kbd>(git **l**og) | 開いているファイルの変更履歴 |
+| | <kbd>␣ Space</kbd> → <kbd>g</kbd> → <kbd>b</kbd>(git **b**lame) | 開いているファイルの各行を、最後に変えたコミットと並べる |
 
-<kbd>␣ Space</kbd> → <kbd>g</kbd> → <kbd>j</kbd> のあとは、次のキーで変更箇所を順に回ります。
+### ✅ 変更箇所を順に確かめる
 
-| キー | すること |
-|---|---|
-| <kbd>⌃ Ctrl</kbd> + <kbd>N</kbd>(**n**ext) | 次の変更箇所へ。最後まで来ると「最後の箇所です」と出る |
-| <kbd>⌃ Ctrl</kbd> + <kbd>P</kbd>(**p**revious) | 前の変更箇所へ |
-| `:cclose` | 下の一覧を閉じる |
+<kbd>␣ Space</kbd> → <kbd>g</kbd> → <kbd>j</kbd>
 
-移るたびに、画面の下に `(2/5) <C-n> 次へ / <C-p> 前へ` のように、今が何番目かとキーが出ます。一覧の窓の下の行にもキーが出ます。
+Claude Code などが変えたところを、git diff を見る代わりに Neovim で確かめます。本物のファイルの上で見るので、コードの色分けも前後のコードもそのままで、気になったらその場で直せます(<kbd>␣ Space</kbd> → <kbd>j</kbd> で定義へ飛ぶこともできる)。
 
-<kbd>⌃ Ctrl</kbd> + <kbd>N</kbd> / <kbd>P</kbd> は下の一覧(quickfix)を順に移るキーなので、git の変更箇所でなくても、下の一覧に入っているものなら同じように移れます。Neovim の標準の <kbd>]</kbd> → <kbd>q</kbd> / <kbd>[</kbd> → <kbd>q</kbd> でも同じです。
+1. <kbd>␣ Space</kbd> → <kbd>g</kbd> → <kbd>j</kbd>:変更箇所が下の一覧(quickfix)に入り、最初の箇所に飛ぶ
+2. <kbd>⌃ Ctrl</kbd> + <kbd>N</kbd> / <kbd>⌃ Ctrl</kbd> + <kbd>P</kbd>:次 / 前の変更箇所へ。ファイルをまたいで順に回る
+3. <kbd>␣ Space</kbd> → <kbd>q</kbd>(**q**uickfix):下の一覧を閉じて終わる。どの窓にいても閉じられる(`:cclose` と同じ)
 
-- <kbd>␣ Space</kbd> → <kbd>g</kbd> → <kbd>j</kbd> は `git jump diff`(git に付いてくる)を使っている。一覧の文字は、変わる前の行(消した行があればその行)
-- 新しく作ったファイルは <kbd>␣ Space</kbd> → <kbd>g</kbd> → <kbd>j</kbd> の一覧に入らない。<kbd>␣ Space</kbd> → <kbd>g</kbd> → <kbd>s</kbd> で見る
+確かめている間だけ、変更箇所に色が付きます。普段(自分で編集しているとき)は何も出ません。
+
+```
+    ┃ class User < ApplicationRecord
+      has_many :post                       ← 赤:変わる前の行(飛んだ箇所だけ)
+    ┃ has_many :posts                      ← 緑:今の行
+      has_many :comments
+```
+
+- 緑:足した行・変えた行(今の中身)。新しいファイルは全部の行
+- 赤:変わる前の行。飛んだ先の箇所だけに出て、カーソルを動かすと消える(次に飛ぶとまた出る)
+- 行の中で変わった部分は、少し明るい緑と赤になる
+- 移るたびに、画面の下に `(2/5) <C-n> 次へ / <C-p> 前へ` のように、今が何番目かとキーが出る。最後まで来ると「最後の箇所です」と出る
+
+対象は、まだ `git add` していない変更と、新しく作ったファイルです。見終わったら、いつもどおりまとめて `git add` します。
+
+<kbd>⌃ Ctrl</kbd> + <kbd>N</kbd> / <kbd>P</kbd> は下の一覧(quickfix)を順に移るキーなので、git の変更箇所でなくても、下の一覧に入っているものなら同じように移れます(Neovim の標準の <kbd>]</kbd> → <kbd>q</kbd> / <kbd>[</kbd> → <kbd>q</kbd> と同じ)。
+
+### 📜 履歴を見る
+
+コードを読んでいて、「これはいつ、なぜこうなったのか」が気になったときに使います。どちらも一覧の右に、そのコミットの差分が出ます。
+
+| キー | 出る一覧 | <kbd>Enter</kbd> で |
+|---|---|---|
+| <kbd>␣ Space</kbd> → <kbd>g</kbd> → <kbd>l</kbd>(**l**og) | 今のファイルを変えたコミット(新しい順) | そのときの中身を開く |
+| <kbd>␣ Space</kbd> → <kbd>g</kbd> → <kbd>b</kbd>(**b**lame) | 今のファイルの各行と、その行を最後に変えたコミット | その行に飛ぶ |
 
 ### 🔄 外で書き換えられたファイルは自動で読み直す
 
@@ -210,7 +230,8 @@ Ruby・TypeScript などのファイルを開くと、LSP のサーバーが見�
 | プラグイン | 何をするか | 前に使っていたもの |
 |---|---|---|
 | [lazy.nvim](https://github.com/folke/lazy.nvim) | プラグインを入れる・更新する(`:Lazy`) | vim-plug |
-| [fzf-lua](https://github.com/ibhagwan/fzf-lua) | ファイル・最近のファイル・grep・LSP・git の変更の一覧 | unite.vim、neomru.vim、vimproc |
+| [fzf-lua](https://github.com/ibhagwan/fzf-lua) | ファイル・最近のファイル・grep・LSP・git の履歴の一覧 | unite.vim、neomru.vim、vimproc |
+| [gitsigns.nvim](https://github.com/lewis6991/gitsigns.nvim) | 変更箇所を確かめるとき(<kbd>␣ Space</kbd> → <kbd>g</kbd> → <kbd>j</kbd>)に、変わった行と変わる前の行に色を付ける | (なし) |
 | [nvim-lspconfig](https://github.com/neovim/nvim-lspconfig) | LSP のサーバーごとの設定 | syntastic |
 | [mini.clue](https://github.com/nvim-mini/mini.clue) | <kbd>␣ Space</kbd> などを押して待つと、続けて押せるキーを出す | (なし) |
 | (標準)netrw | ファイルツリー | nerdtree |
