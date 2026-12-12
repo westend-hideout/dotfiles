@@ -3,7 +3,7 @@
 -- vim-airline → 標準のステータスライン。キーの割り当ては docs/neovim.md にまとめている。
 
 -- == Leader キー ===============================================
--- 自分の割り当ては <Space> + 分類 + 機能(例:<Space>ff)。分類は f ファイル、s 探す、c コード。
+-- 自分の割り当ては <Space> + 分類 + 機能(例:<Space>ff)。分類は f ファイル、s 探す、c コード、g git。
 -- lazy.nvim の keys も Leader を使うので、どの割り当てより先に決める
 vim.g.mapleader = " "
 
@@ -33,6 +33,68 @@ vim.keymap.set("n", "<Leader><Tab>", "<C-w>w", { desc = "次のウィンドウ�
 -- <Space>b(back)で飛ぶ前の場所へ戻る(ジャンプリストを 1 つ戻る)
 vim.keymap.set("n", "<Leader>j", "<C-]>", { desc = "定義へ飛ぶ" })
 vim.keymap.set("n", "<Leader>b", "<C-o>", { desc = "飛ぶ前の場所に戻る" })
+
+-- == 外で書き換えられたファイルを読み直す ======================
+-- Claude Code が書き換えたファイルを、開いたままでも新しい中身にする。
+-- autoread は既定で有効だが、確かめるのは :checktime したときだけなので、
+-- Neovim に戻ったとき(FocusGained)、バッファに入ったとき、手を止めたとき(CursorHold、4 秒)に確かめる。
+-- Neovim 側でも編集中なら、読み直すかどうかを聞かれる
+local reload = vim.api.nvim_create_augroup("ReloadChangedFiles", { clear = true })
+vim.api.nvim_create_autocmd({ "FocusGained", "BufEnter", "CursorHold", "CursorHoldI" }, {
+  group = reload,
+  callback = function()
+    -- コマンドライン(q: など)の中では :checktime を使えない
+    if vim.fn.getcmdwintype() == "" then vim.cmd.checktime() end
+  end,
+})
+vim.api.nvim_create_autocmd("FileChangedShellPost", {
+  group = reload,
+  callback = function(args)
+    vim.notify("外で書き換えられたので読み直しました: " .. vim.fn.fnamemodify(args.file, ":."))
+  end,
+})
+
+-- == git の変更箇所を順に回る ==================================
+-- git jump diff(git に付いてくる)で、変更した行を quickfix に入れる。<C-n> で次、<C-p> で前へ。
+-- まだ git に追加していない新しいファイルは入らない(<Space>gs の一覧で見る)
+-- 今が一覧の何番目かと、移るキーを画面の下に出す(:messages には残さない)
+local function quickfix_hint(edge)
+  local qf = vim.fn.getqflist({ idx = 0, size = 0 })
+  local text = ("(%d/%d) <C-n> 次へ / <C-p> 前へ"):format(qf.idx, qf.size)
+  if edge then text = edge .. "  " .. text end
+  vim.api.nvim_echo({ { text } }, false, {})
+end
+
+local function git_jump_diff()
+  local result = vim.system({ "git", "jump", "--stdout", "diff" }, { text = true }):wait()
+  if result.code ~= 0 then
+    vim.notify("git jump diff に失敗しました:\n" .. (result.stderr or ""), vim.log.levels.ERROR)
+    return
+  end
+  local lines = vim.split(result.stdout, "\n", { trimempty = true })
+  if #lines == 0 then
+    vim.notify("変更はありません")
+    return
+  end
+  -- title は一覧の窓の下の行に出るので、移るキーのヒントも入れておく
+  vim.fn.setqflist({}, " ", { title = "git の変更箇所  <C-n> 次へ / <C-p> 前へ", lines = lines, efm = "%f:%l:%c: %m" })
+  vim.cmd("copen | cfirst")
+  quickfix_hint()
+end
+vim.keymap.set("n", "<Leader>gj", git_jump_diff, { desc = "変更箇所を順に回る(<C-n> で次へ)" })
+
+-- quickfix の一覧を 1 つずつ移る(]q / [q と同じ)。git の変更箇所のほか、grep の結果を一覧に送ったときにも使える。
+-- 元の <C-n> / <C-p>(1 行下 / 上)は j / k と同じなので上書きする
+local function quickfix_step(cmd, edge)
+  if vim.fn.getqflist({ size = 0 }).size == 0 then
+    vim.notify("一覧(quickfix)が空です。<Space>gj で変更箇所を入れられます")
+    return
+  end
+  local ok = pcall(vim.cmd, cmd)
+  quickfix_hint(not ok and edge or nil)
+end
+vim.keymap.set("n", "<C-n>", function() quickfix_step("cnext", "最後の箇所です") end, { desc = "一覧の次の箇所へ" })
+vim.keymap.set("n", "<C-p>", function() quickfix_step("cprevious", "最初の箇所です") end, { desc = "一覧の前の箇所へ" })
 
 -- == ファイルツリー(Neovim 標準の netrw) ========================
 -- nerdtree の代わり。<C-t> で左に開き、もう一度押すと閉じる。
@@ -98,6 +160,12 @@ require("lazy").setup({
         -- ruby-lsp は対応していない(使っているところ <Space>cu で代わりにする)
         { "<Leader>ci", function() require("fzf-lua").lsp_incoming_calls() end, desc = "呼び出し元" },
         { "<Leader>cI", function() require("fzf-lua").lsp_outgoing_calls() end, desc = "呼び出し先" },
+        -- g(git):Claude Code などが変えたところを見る(git に追加する前の変更)
+        { "<Leader>gs", function() require("fzf-lua").git_status() end, desc = "変更したファイルの一覧" },
+        { "<Leader>gh", function() require("fzf-lua").git_hunks() end, desc = "変更箇所の一覧" },
+        -- 今開いているファイルについて
+        { "<Leader>gb", function() require("fzf-lua").git_blame() end, desc = "各行を最後に変えたコミット(blame)" },
+        { "<Leader>gl", function() require("fzf-lua").git_bcommits() end, desc = "このファイルの履歴" },
       },
       opts = {},
     },
@@ -121,6 +189,7 @@ require("lazy").setup({
             { mode = "n", keys = "<Leader>f", desc = "+ファイルを開く" },
             { mode = "n", keys = "<Leader>s", desc = "+中身を探す" },
             { mode = "n", keys = "<Leader>c", desc = "+コードを読む" },
+            { mode = "n", keys = "<Leader>g", desc = "+git の変更を見る" },
             miniclue.gen_clues.square_brackets(),
             miniclue.gen_clues.g(),
             miniclue.gen_clues.windows(),

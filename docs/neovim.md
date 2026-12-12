@@ -21,6 +21,7 @@
 | <kbd>f</kbd>(**f**ind) | ファイルを開く |
 | <kbd>s</kbd>(**s**earch) | 中身を探す |
 | <kbd>c</kbd>(**c**ode) | コードを読む(LSP) |
+| <kbd>g</kbd>(**g**it) | git の変更を見る |
 
 <kbd>␣ Space</kbd> を押して少し待つと、画面の下に続けて押せるキーと説明が出ます(mini.clue)。<kbd>␣ Space</kbd> → <kbd>c</kbd> まで押して待てば、コードを読むキーだけが出ます。<kbd>g</kbd>、<kbd>z</kbd>、<kbd>[</kbd>、<kbd>]</kbd>、<kbd>⌃ Ctrl</kbd> + <kbd>W</kbd> でも、Vim の標準のキーの候補が出ます。
 
@@ -85,8 +86,6 @@
 
 ### 🦘 定義へ飛ぶ・戻る
 
-| キー | すること |
-|---|---|
 よく使うので、分類なしの 2 打にしています。
 
 | キー | すること |
@@ -126,6 +125,41 @@ Ruby(ruby-lsp)は呼び出し元・呼び出し先(<kbd>␣ Space</kbd> → <kbd
 | <kbd>Esc</kbd> | 閉じる |
 
 入力欄から抜けて <kbd>j</kbd> <kbd>k</kbd> で動く使い方(unite のノーマルモード)はできません。
+
+## 🔀 git の変更を見る
+
+Claude Code などが変えたところを、Neovim で開いて確かめるときに使います。どれも、まだ `git add` していない変更が対象です。
+
+| キー | すること | 使いどころ |
+|---|---|---|
+| <kbd>␣ Space</kbd> → <kbd>g</kbd> → <kbd>s</kbd>(**s**tatus) | 変更したファイルの一覧。右に差分のプレビューが出る。新しく作ったファイルも出る | どのファイルが変わったかを見て、1 つずつ開く |
+| <kbd>␣ Space</kbd> → <kbd>g</kbd> → <kbd>h</kbd>(**h**unks) | 変更箇所(差分のかたまり)の一覧。<kbd>Enter</kbd> でその行に飛ぶ | 変わったところを、打って絞りながら探す |
+| <kbd>␣ Space</kbd> → <kbd>g</kbd> → <kbd>j</kbd>(**j**ump) | 変更箇所を下の一覧(quickfix)に入れて、最初の箇所に飛ぶ | 変わったところを上から順に全部見る |
+| <kbd>␣ Space</kbd> → <kbd>g</kbd> → <kbd>b</kbd>(**b**lame) | 今のファイルの各行を、最後に変えたコミットと並べる。右にそのコミットの差分が出る | この行はいつ、なぜ変わったかを見る |
+| <kbd>␣ Space</kbd> → <kbd>g</kbd> → <kbd>l</kbd>(**l**og) | 今のファイルを変えたコミットの一覧(履歴)。右にその時の差分が出て、<kbd>Enter</kbd> でその時の中身を開く | このファイルがどう変わってきたかを見る |
+
+<kbd>␣ Space</kbd> → <kbd>g</kbd> → <kbd>j</kbd> のあとは、次のキーで変更箇所を順に回ります。
+
+| キー | すること |
+|---|---|
+| <kbd>⌃ Ctrl</kbd> + <kbd>N</kbd>(**n**ext) | 次の変更箇所へ。最後まで来ると「最後の箇所です」と出る |
+| <kbd>⌃ Ctrl</kbd> + <kbd>P</kbd>(**p**revious) | 前の変更箇所へ |
+| `:cclose` | 下の一覧を閉じる |
+
+移るたびに、画面の下に `(2/5) <C-n> 次へ / <C-p> 前へ` のように、今が何番目かとキーが出ます。一覧の窓の下の行にもキーが出ます。
+
+<kbd>⌃ Ctrl</kbd> + <kbd>N</kbd> / <kbd>P</kbd> は下の一覧(quickfix)を順に移るキーなので、git の変更箇所でなくても、下の一覧に入っているものなら同じように移れます。Neovim の標準の <kbd>]</kbd> → <kbd>q</kbd> / <kbd>[</kbd> → <kbd>q</kbd> でも同じです。
+
+- <kbd>␣ Space</kbd> → <kbd>g</kbd> → <kbd>j</kbd> は `git jump diff`(git に付いてくる)を使っている。一覧の文字は、変わる前の行(消した行があればその行)
+- 新しく作ったファイルは <kbd>␣ Space</kbd> → <kbd>g</kbd> → <kbd>j</kbd> の一覧に入らない。<kbd>␣ Space</kbd> → <kbd>g</kbd> → <kbd>s</kbd> で見る
+
+### 🔄 外で書き換えられたファイルは自動で読み直す
+
+Claude Code が書き換えたファイルを Neovim で開いたままにしていても、新しい中身に変わります。キーは要りません。
+
+- 確かめるのは、Neovim のウィンドウに戻ったとき、別のファイル(バッファ)に移ったとき、4 秒手を止めたとき
+- 読み直すと、画面の下に「外で書き換えられたので読み直しました」と出る
+- Neovim 側でも同じファイルを編集中(保存していない)だと、どちらを残すか聞かれる
 
 ## 🌲 ファイルツリー(netrw)
 
@@ -176,7 +210,7 @@ Ruby・TypeScript などのファイルを開くと、LSP のサーバーが見�
 | プラグイン | 何をするか | 前に使っていたもの |
 |---|---|---|
 | [lazy.nvim](https://github.com/folke/lazy.nvim) | プラグインを入れる・更新する(`:Lazy`) | vim-plug |
-| [fzf-lua](https://github.com/ibhagwan/fzf-lua) | ファイル・最近のファイル・grep の一覧 | unite.vim、neomru.vim、vimproc |
+| [fzf-lua](https://github.com/ibhagwan/fzf-lua) | ファイル・最近のファイル・grep・LSP・git の変更の一覧 | unite.vim、neomru.vim、vimproc |
 | [nvim-lspconfig](https://github.com/neovim/nvim-lspconfig) | LSP のサーバーごとの設定 | syntastic |
 | [mini.clue](https://github.com/nvim-mini/mini.clue) | <kbd>␣ Space</kbd> などを押して待つと、続けて押せるキーを出す | (なし) |
 | (標準)netrw | ファイルツリー | nerdtree |
