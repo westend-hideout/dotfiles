@@ -155,6 +155,9 @@ fish の色とプロンプトは、fish に入っているテーマ「ayu Mirage
 
 `nvim/init.lua` は LSP のサーバーとのつなぎ方だけを持ち、サーバーは入れません(使うキーは [docs/neovim.md](docs/neovim.md))。見つかったサーバーだけにつなぎ、見つからなければ何もしません。
 
+> [!IMPORTANT]
+> **LSP のサーバーは `install.sh` では入りません。** 新しい Mac では、使う言語ごとに自分で入れます。入れていない言語では、定義へ飛ぶ・エラーの表示などの LSP の機能が使えないだけで、エラーは出ません。
+
 | 言語 | 使うもの | どこにあればよいか |
 |---|---|---|
 | Ruby / Rails | ruby-lsp(rubocop はプロジェクトの Gemfile にあれば使う) | プロジェクトの Ruby に `gem install ruby-lsp`(`mise x -- ruby-lsp` で起動する) |
@@ -162,6 +165,25 @@ fish の色とプロンプトは、fish に入っているテーマ「ayu Mirage
 | TypeScript 7 より前 | typescript-language-server | プロジェクトの `node_modules` か PATH |
 | eslint / oxlint | 各 LSP | eslint はプロジェクトに eslint と、`vscode-eslint-language-server`(プロジェクトか PATH)。oxlint はプロジェクトか PATH |
 | Go / Rust / PHP | gopls / rust-analyzer / intelephense | PATH |
+
+#### 入れ方のヒント
+
+下のコマンドは書いた時点(2026-12)のものです。入れ方は変わることがあるので、**最新の手順は公式のページで確かめてください。**
+
+| 言語 | 入れ方のヒント | 公式 |
+|---|---|---|
+| Ruby | Ruby のバージョンごとに `gem install ruby-lsp`(mise で新しい Ruby を入れたら、そのたびに要る) | [Ruby LSP](https://shopify.github.io/ruby-lsp/) |
+| TypeScript 7 以上 | プロジェクトの `typescript` を 7 以上にする(`yarn add -D typescript@^7`)。`tsc` 自体が LSP になる | [typescript-go](https://github.com/microsoft/typescript-go) |
+| TypeScript 7 より前 | プロジェクトに `yarn add -D typescript-language-server` | [typescript-language-server](https://github.com/typescript-language-server/typescript-language-server) |
+| eslint | `vscode-eslint-language-server` は vscode-langservers-extracted に入っている | [vscode-langservers-extracted](https://github.com/hrsh7th/vscode-langservers-extracted) |
+| oxlint | プロジェクトに `yarn add -D oxlint` | [Oxc](https://github.com/oxc-project/oxc) |
+| Go | `go install golang.org/x/tools/gopls@latest` | [gopls](https://github.com/golang/tools/blob/master/gopls/README.md) |
+| Rust | `rustup component add rust-analyzer`(`~/.cargo/bin/rust-analyzer` は rustup の入り口なので、これがないと動かない) | [rust-analyzer](https://rust-analyzer.github.io/) |
+| PHP | 公式の手順で入れる | [Intelephense](https://intelephense.com) |
+
+ほかの言語を足すときは、nvim-lspconfig の [サーバーの一覧](https://github.com/neovim/nvim-lspconfig/blob/master/doc/configs.md) で名前と入れ方を探し、`nvim/init.lua` の最後に `enable_if(...)` を足します。
+
+入ったかどうかは、そのファイルを開いて `:checkhealth vim.lsp` で確かめられます(つながっているサーバーが出る)。
 
 ### 設定を変えたいとき
 

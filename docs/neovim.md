@@ -211,7 +211,7 @@ Claude Code が書き換えたファイルを Neovim で開いたままにして
 
 ## 🩺 LSP(エラーの表示とコードの移動)
 
-Ruby・TypeScript などのファイルを開くと、LSP のサーバーが見つかればつながります。エラーと警告は行の右に出ます。どの言語で何が要るかは [README の「Neovim の LSP」](../README.md#neovim-の-lsp) にあります。
+Ruby・TypeScript などのファイルを開くと、LSP のサーバーが見つかればつながります。エラーと警告は行の右に出ます。**サーバーは `install.sh` では入らないので、使う言語ごとに自分で入れます。** 何が要るか、入れ方のヒント、公式のページは [README の「Neovim の LSP」](../README.md#neovim-の-lsp) にあります。
 
 キーは Neovim の標準のものです(自分では割り当てていない)。
 
