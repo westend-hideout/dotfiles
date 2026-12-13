@@ -104,7 +104,7 @@ Core(必ず入るもの):
 | jq | JSON を取り出す・加工する | `jq '.dependencies' package.json` |
 | yq | YAML を取り出す・加工する(Go 版) | `yq '.services \| keys' compose.yml` |
 | fzf | 一覧からあいまい検索で選ぶ(Neovim の fzf-lua が使う) | `fd -e rb \| fzf` |
-| Neovim | エディタ。プラグインは lazy.nvim で入れる。キーの割り当ては [docs/neovim.md](docs/neovim.md) | `nvim file.rb`(エイリアス `v`・`vi`・`vim`) |
+| Neovim | エディタ。プラグインは lazy.nvim で入れる。`EDITOR` と `VISUAL` にも設定するので、git や Claude Code(`Ctrl+G`)が開くエディタも Neovim になる。キーの割り当ては [docs/neovim.md](docs/neovim.md) | `nvim file.rb`(エイリアス `v`・`vi`・`vim`) |
 | ctags | タグファイルを作る(Neovim のタグジャンプ用) | `ctags -R .` |
 | shellcheck | シェルスクリプトの間違いを見つける | `shellcheck install.sh` |
 | mise | 言語ランタイムのバージョンを管理する | `mise use node@20`(今のディレクトリで Node 20 を使う) |

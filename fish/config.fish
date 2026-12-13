@@ -15,10 +15,14 @@ if command -q mise
 end
 
 # Neovim is the only editor set up by this repository; vi and vim open it too.
+# The aliases work only inside fish, so EDITOR and VISUAL tell other programs
+# (git, gh, crontab, Claude Code's Ctrl+G) to open Neovim as well.
 if command -q nvim
     alias v nvim
     alias vi nvim
     alias vim nvim
+    set -gx EDITOR nvim
+    set -gx VISUAL nvim
 end
 
 # Colors and prompt are fish's bundled ones, chosen by name instead of being
