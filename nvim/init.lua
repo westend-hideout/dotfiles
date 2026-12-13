@@ -54,6 +54,43 @@ vim.api.nvim_create_autocmd("FileChangedShellPost", {
   end,
 })
 
+-- == ほかのプログラムから話しかける窓口(socket) ================
+-- Claude Code などが nvim --server <socket> で、この Neovim にファイルを開かせられるようにする。
+-- 場所はプロジェクトごとに決まる:/tmp/nvim-<uid>/<プロジェクトのパスの sha256 の先頭 12 文字>.sock
+-- プロジェクトのパスは起動したディレクトリの git rev-parse --show-toplevel、git の外なら pwd -P。
+-- 外からは printf %s "$root" | shasum -a 256 | cut -c 1-12 で同じ名前を計算できる。
+-- macOS の socket のパスは 104 文字ほどまでなので、パスそのものではなくハッシュにする。
+-- つなげば何でも実行させられるので、フォルダは自分だけが使える(700)ものでなければ開かない。
+-- 同じプロジェクトで 2 つ目に起動した Neovim は開かない(先に起動したほうが持つ)
+local function project_root()
+  local git = vim.system({ "git", "rev-parse", "--show-toplevel" }, { text = true }):wait()
+  if git.code == 0 then return vim.trim(git.stdout) end
+  return vim.uv.fs_realpath(vim.fn.getcwd()) or vim.fn.getcwd()
+end
+
+local function start_project_socket()
+  local uid = vim.uv.getuid()
+  local dir = "/tmp/nvim-" .. uid
+  vim.uv.fs_mkdir(dir, tonumber("700", 8))
+  -- 先にほかのユーザーが同じ名前で作っていたら使わない
+  local stat = vim.uv.fs_lstat(dir)
+  if not stat or stat.type ~= "directory" or stat.uid ~= uid or stat.mode % 64 ~= 0 then
+    vim.notify(dir .. " が自分だけのフォルダではないので、socket を開きません", vim.log.levels.WARN)
+    return
+  end
+  local path = dir .. "/" .. vim.fn.sha256(project_root()):sub(1, 12) .. ".sock"
+  if vim.uv.fs_lstat(path) then
+    local ok, chan = pcall(vim.fn.sockconnect, "pipe", path, { rpc = true })
+    if ok and chan > 0 then
+      vim.fn.chanclose(chan) -- ほかの Neovim が使っている
+      return
+    end
+    os.remove(path) -- 落ちた Neovim が残したもの
+  end
+  pcall(vim.fn.serverstart, path)
+end
+start_project_socket()
+
 -- == 変更箇所を順に確かめる(<Space>gj) =======================
 -- git diff を Neovim の中で見る。git jump diff(git に付いてくる)で変更箇所を quickfix に入れ、
 -- <C-n> / <C-p> で順に飛ぶ。確かめている間だけ gitsigns の印と背景の色を出し、
